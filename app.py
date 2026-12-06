@@ -12,12 +12,12 @@ import streamlit as st
 # ---------------------------------------------------------
 # Page setup
 # ---------------------------------------------------------
-st.set_page_config(page_title="Loan Approval Predictor", page_icon="🏦", layout="wide")
+st.set_page_config(
+    page_title="Loan Approval Dashboard",
+    page_icon="🏦",
+    layout="wide"
+)
 
-
-# ---------------------------------------------------------
-# Load the model once and keep it in memory (read-binary mode: 'rb', never 'wb')
-# ---------------------------------------------------------
 @st.cache_resource
 def load_model():
     with open("my_model.pkl", "rb") as file:
