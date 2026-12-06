@@ -51,12 +51,12 @@ st.divider()
 with st.sidebar:
     st.header(" Applicant Details")
 
-    st.markdown("** Credit**")
+    st.markdown("** Credit **")
     fico = st.slider("FICO score", min_value=300, max_value=850, value=650, step=1)
     bankrupt = st.radio("Ever bankrupt or foreclosed?", ["No", "Yes"], horizontal=True)
     lender = st.selectbox("Lender", ["A", "B", "C"])
 
-    st.markdown("** Loan & Housing**")
+    st.markdown("** Loan & Housing **")
     reason = st.selectbox(
         "Reason for loan",
         ["cover_an_unexpected_cost", "credit_card_refinancing", "debt_conslidation",
@@ -68,7 +68,7 @@ with st.sidebar:
     housing = st.number_input("Monthly housing payment ($)", min_value=300,
                               max_value=3500, value=1600, step=50)
 
-    st.markdown("** Employment & Income**")
+    st.markdown("** Employment & Income **")
     status = st.selectbox("Employment status", ["full_time", "part_time", "unemployed"],
                           format_func=lambda s: s.replace("_", " ").title())
     sector = st.selectbox(
