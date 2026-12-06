@@ -115,9 +115,9 @@ if st.button("🔍 Evaluate Application", type="primary", width="stretch"):
     with left:
         st.metric("Approval probability", f"{prob:.0%}")
         if prob >= CUTOFF:
-            st.success(f"✅ Likely **APPROVED** by Lender {lender}")
+            st.success(f"Likely **APPROVED** by Lender {lender}")
         else:
-            st.error(f"❌ Likely **DENIED** by Lender {lender}")
+            st.error(f"Likely **DENIED** by Lender {lender}")
         st.caption(f"Decision cutoff: {CUTOFF:.0%}")
 
     with right:
@@ -130,7 +130,7 @@ if st.button("🔍 Evaluate Application", type="primary", width="stretch"):
         routing = pd.DataFrame(rows).set_index("Lender")
         best = routing["Expected payout ($)"].idxmax()
 
-        st.markdown(f"#### 💰 Recommended lender: **{best}**")
+        st.markdown(f"#### Recommended lender: **{best}**")
         st.dataframe(
             routing.style.format({"Approval probability": "{:.0%}", "Expected payout ($)": "${:.2f}",
                                   "Payout ($)": "${:.0f}"}),
