@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
-"""
-BUS 458 Final — Loan Approval Predictor (Streamlit app)
-Loads the trained Decision Tree saved as my_model.pkl and scores one applicant.
-Every preprocessing step done in training (dummy encoding, column order) is replayed here.
-"""
-import pickle
 
-import pandas as pd
+"""
+BUS 458: Analytics - From Data to Decisions
+Streamlit Loan Approval Prediction Dashboard
+"""
+
 import streamlit as st
+import pickle
+import pandas as pd
+import sklearn
 
 # ---------------------------------------------------------
-# Page setup
+# 1. PAGE CONFIGURATION & MODEL LOADING
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="Loan Approval Dashboard",
@@ -23,121 +24,163 @@ def load_model():
     with open("my_model.pkl", "rb") as file:
         return pickle.load(file)
 
+bundle = load_model()
 
-model = load_model()
+model = bundle["model"]
+scaler = bundle["scaler"]
+model_columns = bundle["feature_columns"]
+numeric_features = bundle["numeric_features"]
+raw_feature_columns = bundle["raw_feature_columns"]
+imputation_values = bundle.get("imputation_values", {})
 
-# The exact columns (and order) the model was trained on.
-# sklearn stores them on the model when it is fit on a DataFrame.
-FEATURE_COLUMNS = list(model.feature_names_in_)
-
-PAYOUTS = {"A": 250, "B": 350, "C": 150}
-CUTOFF = 0.15  # lowered cutoff chosen in the notebook (F1/ROC analysis); 0.5 misses most approvals
-
-# ---------------------------------------------------------
-# Header
-# ---------------------------------------------------------
-st.title("🏦 Loan Approval Dashboard")
+st.title("Loan Approval Prediction Dashboard")
 st.write("BUS 458 Interactive Decision Tool")
-st.markdown(
-    "Enter an applicant's information to estimate their chance of loan approval "
-    "and see which lending partner is expected to pay out the most."
-)
 st.divider()
 
 # ---------------------------------------------------------
-# Input form — three columns
+# 2. INPUT FORM
 # ---------------------------------------------------------
+st.subheader("Applicant Financial Profile")
+
 col1, col2, col3 = st.columns(3)
 
 with col1:
-    st.markdown("#### Credit")
-    fico = st.slider("FICO score", min_value=300, max_value=850, value=650, step=1)
-    bankrupt = st.radio("Ever bankrupt or foreclosed?", ["No", "Yes"], horizontal=True)
-    lender = st.selectbox("Lender", ["A", "B", "C"])
+    st.markdown("##### Loan Information")
+
+    requested_amount = st.number_input(
+        "Requested Loan Amount ($)",
+        min_value=0.0,
+        value=10000.0,
+        step=500.0
+    )
+
+    reason = st.selectbox(
+        "Reason for Loan",
+        ["Debt Consolidation", "Home Improvement", "Other"]
+    )
+
+    employment_status = st.selectbox(
+        "Employment Status",
+        ["Employed", "Self-Employed", "Unemployed", "Other"]
+    )
 
 with col2:
-    st.markdown("#### Loan & Housing")
-    reason = st.selectbox(
-        "Reason for loan",
-        ["cover_an_unexpected_cost", "credit_card_refinancing", "debt_conslidation",
-         "home_improvement", "major_purchase", "other"],
-        format_func=lambda s: s.replace("_", " ").replace("conslidation", "consolidation").title(),
+    st.markdown("##### Income & Housing")
+
+    monthly_income = st.number_input(
+        "Monthly Gross Income ($)",
+        min_value=0.0,
+        value=5000.0,
+        step=250.0
     )
-    requested = st.number_input("Requested loan amount ($)", min_value=5000,
-                                max_value=125000, value=40000, step=1000)
-    housing = st.number_input("Monthly housing payment ($)", min_value=300,
-                              max_value=3500, value=1600, step=50)
+
+    housing_payment = st.number_input(
+        "Monthly Housing Payment ($)",
+        min_value=0.0,
+        value=1200.0,
+        step=100.0
+    )
+
+    employment_sector = st.selectbox(
+        "Employment Sector",
+        ["Private", "Public", "Self-Employed", "Other"]
+    )
 
 with col3:
-    st.markdown("#### Employment & Income")
-    status = st.selectbox("Employment status", ["full_time", "part_time", "unemployed"],
-                          format_func=lambda s: s.replace("_", " ").title())
-    sector = st.selectbox(
-        "Employment sector",
-        ["communication_services", "consumer_discretionary", "consumer_staples", "energy",
-         "financials", "health_care", "industrials", "information_technology",
-         "materials", "real_estate", "utilities"],
-        format_func=lambda s: s.replace("_", " ").title(),
+    st.markdown("##### Credit & Financial History")
+
+    fico_score = st.number_input(
+        "FICO Score",
+        min_value=300,
+        max_value=850,
+        value=680,
+        step=1
     )
-    income = st.number_input("Monthly gross income ($)", min_value=0,
-                             max_value=20000, value=5000, step=100)
 
+    bankruptcy = st.selectbox(
+        "Ever Bankrupt or Foreclosed?",
+        ["No", "Yes"]
+    )
+
+    lender = st.selectbox(
+        "Lender",
+        ["A", "B", "C"]
+    )
 
 # ---------------------------------------------------------
-# Build a one-row DataFrame and encode it exactly like training
+# 3. DATA PREPROCESSING
 # ---------------------------------------------------------
-def build_row(lender_choice):
-    raw = pd.DataFrame([{
-        "Reason": reason,
-        "Requested_Loan_Amount": float(requested),
-        "FICO_score": float(fico),
-        "Employment_Status": status,
-        "Employment_Sector": sector,
-        "Monthly_Gross_Income": float(income),
-        "Monthly_Housing_Payment": float(housing),
-        "Ever_Bankrupt_or_Foreclose": 1 if bankrupt == "Yes" else 0,
-        "Lender": lender_choice,
-    }])
-    # drop_first=False here: with only ONE row, drop_first=True would delete every category.
-    # reindex then keeps only the model's columns, in the model's order (baseline levels drop out).
-    encoded = pd.get_dummies(raw, dtype=int)
-    return encoded.reindex(columns=FEATURE_COLUMNS, fill_value=0)
+input_data = pd.DataFrame({
+    "Reason": [reason],
+    "Requested_Loan_Amount": [requested_amount],
+    "FICO_score": [fico_score],
+    "Employment_Status": [employment_status],
+    "Employment_Sector": [employment_sector],
+    "Monthly_Gross_Income": [monthly_income],
+    "Monthly_Housing_Payment": [housing_payment],
+    "Ever_Bankrupt_or_Foreclose": [bankruptcy],
+    "Lender": [lender]
+})
 
+# Ensure the form contains the expected original predictors
+input_data = input_data.reindex(columns=raw_feature_columns)
 
+# Apply saved training imputation values, if available
+if imputation_values:
+    input_data = input_data.fillna(imputation_values)
+
+# Encode categorical variables using the training approach
+input_data_encoded = pd.get_dummies(
+    input_data,
+    drop_first=True,
+    dtype=int
+)
+
+# Match the exact columns and order used during training
+input_data_encoded = input_data_encoded.reindex(
+    columns=model_columns,
+    fill_value=0
+)
+
+# Apply the saved scaler
+input_data_encoded[numeric_features] = scaler.transform(
+    input_data_encoded[numeric_features]
+)
+
+# ---------------------------------------------------------
+# 4. PREDICTION & RESULTS
+# ---------------------------------------------------------
 st.divider()
 
-# ---------------------------------------------------------
-# Score the applicant
-# ---------------------------------------------------------
-if st.button(" Evaluate Application", type="primary", width="stretch"):
-    prob = model.predict_proba(build_row(lender))[0, 1]
+if st.button(
+    "Evaluate Loan Application",
+    type="primary",
+    use_container_width=True
+):
+    try:
+        prediction = model.predict(input_data_encoded)[0]
+        probabilities = model.predict_proba(input_data_encoded)[0]
 
-    left, right = st.columns([1, 2])
-    with left:
-        st.metric("Approval probability", f"{prob:.0%}")
-        if prob >= CUTOFF:
-            st.success(f"Likely **APPROVED** by Lender {lender}")
+        # Locate the probability associated with the Approved class
+        approved_index = list(model.classes_).index(1)
+        approval_probability = probabilities[approved_index]
+
+        st.subheader("Prediction Results")
+
+        if prediction == 1:
+            st.success("Prediction: Loan Approved")
         else:
-            st.error(f"Likely **DENIED** by Lender {lender}")
-        st.caption(f"Decision cutoff: {CUTOFF:.0%}")
+            st.error("Prediction: Loan Not Approved")
 
-    with right:
-        # Lender routing: score the same applicant at A, B and C, then compare expected payout
-        rows = []
-        for l, bounty in PAYOUTS.items():
-            p = model.predict_proba(build_row(l))[0, 1]
-            rows.append({"Lender": l, "Payout ($)": bounty,
-                         "Approval probability": p, "Expected payout ($)": p * bounty})
-        routing = pd.DataFrame(rows).set_index("Lender")
-        best = routing["Expected payout ($)"].idxmax()
-
-        st.markdown(f"#### Recommended lender: **{best}**")
-        st.dataframe(
-            routing.style.format({"Approval probability": "{:.0%}", "Expected payout ($)": "${:.2f}",
-                                  "Payout ($)": "${:.0f}"}),
-            width="stretch",
+        st.metric(
+            "Estimated Approval Probability",
+            f"{approval_probability * 100:.1f}%"
         )
-        st.caption("Expected payout = approval probability × lender payout.")
 
-st.divider()
-st.caption("BUS 458 Final Project · Decision Tree model (scikit-learn) · Built with Streamlit")
+        st.caption(
+            "This is a machine learning estimate, not a guarantee "
+            "of an actual lender's decision."
+        )
+
+    except Exception as e:
+        st.error(f"Prediction error: {e}")
