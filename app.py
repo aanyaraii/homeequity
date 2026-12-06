@@ -56,8 +56,7 @@ with st.sidebar:
 
     st.markdown("**💳 Credit**")
     fico = st.slider("FICO score", min_value=300, max_value=850, value=650, step=5)
-    bankrupt_on = st.toggle("Ever bankrupt or foreclosed?")
-    bankrupt = "Yes" if bankrupt_on else "No"
+    bankrupt = st.radio("Ever bankrupt or foreclosed?", ["No", "Yes"], horizontal=True)
     lender = st.segmented_control("Lender", ["A", "B", "C"], default="A") or "A"
 
     st.markdown("**🏠 Loan & Housing**")
