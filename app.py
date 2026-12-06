@@ -48,29 +48,36 @@ st.divider()
 # ---------------------------------------------------------
 # Input form — sidebar inputs (results get the whole main page)
 # ---------------------------------------------------------
+# ---------------------------------------------------------
+# Input form — sidebar with sliders, toggles and buttons
+# ---------------------------------------------------------
 with st.sidebar:
-    st.header(" Applicant Details")
+    st.header("📝 Applicant Details")
 
-    st.markdown("**Credit**")
-    fico = st.slider("FICO score", min_value=300, max_value=850, value=650, step=1)
-    bankrupt = st.radio("Ever bankrupt or foreclosed?", ["No", "Yes"], horizontal=True)
-    lender = st.selectbox("Lender", ["A", "B", "C"])
+    st.markdown("**💳 Credit**")
+    fico = st.slider("FICO score", min_value=300, max_value=850, value=650, step=5)
+    bankrupt_on = st.toggle("Ever bankrupt or foreclosed?")
+    bankrupt = "Yes" if bankrupt_on else "No"
+    lender = st.segmented_control("Lender", ["A", "B", "C"], default="A") or "A"
 
-    st.markdown("**Loan & Housing**")
-    reason = st.selectbox(
+    st.markdown("**🏠 Loan & Housing**")
+    reason = st.pills(
         "Reason for loan",
         ["cover_an_unexpected_cost", "credit_card_refinancing", "debt_conslidation",
          "home_improvement", "major_purchase", "other"],
+        default="debt_conslidation",
         format_func=lambda s: s.replace("_", " ").replace("conslidation", "consolidation").title(),
-    )
-    requested = st.number_input("Requested loan amount ($)", min_value=5000,
-                                max_value=125000, value=40000, step=1000)
-    housing = st.number_input("Monthly housing payment ($)", min_value=300,
-                              max_value=3500, value=1600, step=50)
+    ) or "debt_conslidation"
+    requested = st.slider("Requested loan amount ($)", min_value=5000, max_value=125000,
+                          value=40000, step=1000, format="$%d")
+    housing = st.slider("Monthly housing payment ($)", min_value=300, max_value=3500,
+                        value=1600, step=50, format="$%d")
 
-    st.markdown("**Employment & Income**")
-    status = st.selectbox("Employment status", ["full_time", "part_time", "unemployed"],
-                          format_func=lambda s: s.replace("_", " ").title())
+    st.markdown("**💼 Employment & Income**")
+    status = st.segmented_control(
+        "Employment status", ["full_time", "part_time", "unemployed"], default="full_time",
+        format_func=lambda s: s.replace("_", " ").title(),
+    ) or "full_time"
     sector = st.selectbox(
         "Employment sector",
         ["communication_services", "consumer_discretionary", "consumer_staples", "energy",
@@ -78,8 +85,8 @@ with st.sidebar:
          "materials", "real_estate", "utilities"],
         format_func=lambda s: s.replace("_", " ").title(),
     )
-    income = st.number_input("Monthly gross income ($)", min_value=0,
-                             max_value=20000, value=5000, step=100)
+    income = st.slider("Monthly gross income ($)", min_value=0, max_value=20000,
+                       value=5000, step=100, format="$%d")
     
 # ---------------------------------------------------------
 # Build a one-row DataFrame and encode it exactly like training
