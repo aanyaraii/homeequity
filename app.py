@@ -37,7 +37,7 @@ CUTOFF = 0.15  # lowered cutoff chosen in the notebook (F1/ROC analysis); 0.5 mi
 # ---------------------------------------------------------
 # Header
 # ---------------------------------------------------------
-st.title("🏦 Loan Approval Dashboard")
+st.title("Loan Approval Dashboard")
 st.write("BUS 458 Interactive Decision Tool")
 st.markdown(
     "Enter an applicant's information to estimate their chance of loan approval "
@@ -46,18 +46,17 @@ st.markdown(
 st.divider()
 
 # ---------------------------------------------------------
-# Input form — three columns
+# Input form — sidebar inputs (results get the whole main page)
 # ---------------------------------------------------------
-col1, col2, col3 = st.columns(3)
+with st.sidebar:
+    st.header("📝 Applicant Details")
 
-with col1:
-    st.markdown("#### Credit")
+    st.markdown("**💳 Credit**")
     fico = st.slider("FICO score", min_value=300, max_value=850, value=650, step=1)
     bankrupt = st.radio("Ever bankrupt or foreclosed?", ["No", "Yes"], horizontal=True)
     lender = st.selectbox("Lender", ["A", "B", "C"])
 
-with col2:
-    st.markdown("#### Loan & Housing")
+    st.markdown("**🏠 Loan & Housing**")
     reason = st.selectbox(
         "Reason for loan",
         ["cover_an_unexpected_cost", "credit_card_refinancing", "debt_conslidation",
@@ -69,8 +68,7 @@ with col2:
     housing = st.number_input("Monthly housing payment ($)", min_value=300,
                               max_value=3500, value=1600, step=50)
 
-with col3:
-    st.markdown("#### Employment & Income")
+    st.markdown("**💼 Employment & Income**")
     status = st.selectbox("Employment status", ["full_time", "part_time", "unemployed"],
                           format_func=lambda s: s.replace("_", " ").title())
     sector = st.selectbox(
@@ -81,9 +79,8 @@ with col3:
         format_func=lambda s: s.replace("_", " ").title(),
     )
     income = st.number_input("Monthly gross income ($)", min_value=0,
-                             max_value=20000, value=5000, step=100)
-
-
+                             max_value=20000, value=5000, step=100)'
+    
 # ---------------------------------------------------------
 # Build a one-row DataFrame and encode it exactly like training
 # ---------------------------------------------------------
