@@ -52,14 +52,14 @@ st.divider()
 # Input form — sidebar with sliders, toggles and buttons
 # ---------------------------------------------------------
 with st.sidebar:
-    st.header("📝 Applicant Details")
+    st.header("Applicant Details")
 
-    st.markdown("**💳 Credit**")
+    st.markdown("**Credit**")
     fico = st.slider("FICO score", min_value=300, max_value=850, value=650, step=5)
     bankrupt = st.radio("Ever bankrupt or foreclosed?", ["No", "Yes"], horizontal=True)
     lender = st.segmented_control("Lender", ["A", "B", "C"], default="A") or "A"
 
-    st.markdown("**🏠 Loan & Housing**")
+    st.markdown("**Loan & Housing**")
     reason = st.pills(
         "Reason for loan",
         ["cover_an_unexpected_cost", "credit_card_refinancing", "debt_conslidation",
@@ -72,7 +72,7 @@ with st.sidebar:
     housing = st.slider("Monthly housing payment ($)", min_value=300, max_value=3500,
                         value=1600, step=50, format="$%d")
 
-    st.markdown("**💼 Employment & Income**")
+    st.markdown("**Employment & Income**")
     status = st.segmented_control(
         "Employment status", ["full_time", "part_time", "unemployed"], default="full_time",
         format_func=lambda s: s.replace("_", " ").title(),
