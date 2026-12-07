@@ -112,26 +112,23 @@ st.divider()
 if st.button("Evaluate Application", type="primary", width="stretch"):
     prob = model.predict_proba(build_row(lender))[0, 1]
 
-    left, right = st.columns([1, 2])
-    with left:
-        st.metric("Approval probability", f"{prob:.0%}")
-        if prob >= CUTOFF:
-            st.success(f"Likely **APPROVED** by Lender {lender}")
-        else:
-            st.error(f"Likely **DENIED** by Lender {lender}")
+    # Lender routing: score the same applicant at A, B and C, then compare expected payout
+    rows = []
+    for l, bounty in PAYOUTS.items():
+        p = model.predict_proba(build_row(l))[0, 1]
+        rows.append({"Lender": l, "Expected payout ($)": p * bounty})
+    best = pd.DataFrame(rows).set_index("Lender")["Expected payout ($)"].idxmax()
+
+    decision = "Approved" if prob >= CUTOFF else "Denied"
+
+    # Results: one bordered card, three aligned columns
+    with st.container(border=True):
+        st.subheader("Results")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Approval probability", f"{prob:.0%}")
+        c2.metric(f"Decision (Lender {lender})", decision)
+        c3.metric("Recommended lender", best)
         st.caption(f"Decision cutoff: {CUTOFF:.0%}")
-
-    with right:
-        # Lender routing: score the same applicant at A, B and C, then compare expected payout
-        rows = []
-        for l, bounty in PAYOUTS.items():
-            p = model.predict_proba(build_row(l))[0, 1]
-            rows.append({"Lender": l, "Payout ($)": bounty,
-                         "Approval probability": p, "Expected payout ($)": p * bounty})
-        routing = pd.DataFrame(rows).set_index("Lender")
-        best = routing["Expected payout ($)"].idxmax()
-
-        st.markdown(f"#### Recommended lender: **{best}**")
 
 st.divider()
 st.caption("BUS 458 Final Project · Decision Tree model (scikit-learn) · Built with Streamlit")
