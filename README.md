@@ -11,7 +11,3 @@ chance of loan approval and recommend the lender (A, B or C) with the highest ex
 - app.py — Streamlit app
 - my_model.pkl — trained Decision Tree model
 - requirements.txt — packages needed to run the app
-
-## Run locally
-pip install -r requirements.txt
-streamlit run app.py
