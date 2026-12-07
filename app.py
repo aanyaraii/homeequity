@@ -1,5 +1,4 @@
 # -*- coding: utf-8 -*-
-
 """
 BUS 458 Final — Loan Approval Predictor (Streamlit app)
 Loads the trained Decision Tree saved as my_model.pkl and scores one applicant.
@@ -47,9 +46,6 @@ st.divider()
 
 # ---------------------------------------------------------
 # Input form — sidebar inputs (results get the whole main page)
-# ---------------------------------------------------------
-# ---------------------------------------------------------
-# Input form — sidebar with sliders, toggles and buttons
 # ---------------------------------------------------------
 with st.sidebar:
     st.header("Applicant Details")
@@ -113,7 +109,7 @@ st.divider()
 # ---------------------------------------------------------
 # Score the applicant
 # ---------------------------------------------------------
-if st.button(" Evaluate Application", type="primary", width="stretch"):
+if st.button("Evaluate Application", type="primary", width="stretch"):
     prob = model.predict_proba(build_row(lender))[0, 1]
 
     left, right = st.columns([1, 2])
@@ -136,12 +132,6 @@ if st.button(" Evaluate Application", type="primary", width="stretch"):
         best = routing["Expected payout ($)"].idxmax()
 
         st.markdown(f"#### Recommended lender: **{best}**")
-        st.dataframe(
-            routing.style.format({"Approval probability": "{:.0%}", "Expected payout ($)": "${:.2f}",
-                                  "Payout ($)": "${:.0f}"}),
-            width="stretch",
-        )
-        st.caption("Expected payout = approval probability × lender payout.")
 
 st.divider()
 st.caption("BUS 458 Final Project · Decision Tree model (scikit-learn) · Built with Streamlit")
