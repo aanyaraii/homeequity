@@ -32,7 +32,7 @@ model = load_model()
 FEATURE_COLUMNS = list(model.feature_names_in_)
 
 PAYOUTS = {"A": 250, "B": 350, "C": 150}
-CUTOFF = 0.15  # lowered cutoff chosen in the notebook (F1/ROC analysis); 0.5 misses most approvals
+CUTOFF = 0.5  # balanced class weights, so the standard 0.5 cutoff applies (matches the notebook)
 
 # ---------------------------------------------------------
 # Header
